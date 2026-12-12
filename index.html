@@ -1,0 +1,354 @@
+
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ToDo Manager</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+
+  <style>
+    /* 予定表を開くボタン */
+    .schedule-open-button {
+      width: 100%;
+      padding: 15px;
+      margin-bottom: 22px;
+      background: #191a20;
+      border: 1px solid #303139;
+      border-radius: 9px;
+      color: #eeeeef;
+      text-align: left;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .schedule-open-button:hover {
+      background: #292b34;
+      border-color: #8daaff;
+    }
+
+    /* 全画面予定表 */
+    #schedule-dialog {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 25px;
+      border: none;
+      background: #101114;
+      color: #eeeeef;
+    }
+
+    #schedule-dialog::backdrop {
+      background: #101114;
+    }
+
+    .schedule-screen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .schedule-screen-header h2 {
+      font-size: 24px;
+      margin: 0;
+    }
+
+    .schedule-close-button {
+      width: 42px;
+      height: 42px;
+      border: 1px solid #41434d;
+      border-radius: 8px;
+      background: #191a20;
+      color: white;
+      font-size: 25px;
+      cursor: pointer;
+    }
+
+    .schedule-close-button:hover {
+      background: #30333e;
+    }
+
+    /* 全画面内の予定表 */
+    #schedule-dialog .daily-schedule {
+      width: 100%;
+      height: calc(100% - 80px);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #schedule-dialog .daily-timeline {
+      flex: 1;
+      max-height: none;
+      min-height: 0;
+    }
+
+    @media (max-width: 800px) {
+      #schedule-dialog {
+        padding: 14px;
+      }
+
+      .schedule-screen-header h2 {
+        font-size: 20px;
+      }
+
+      #schedule-dialog .daily-schedule {
+        height: calc(100% - 65px);
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-layout">
+
+    <!-- 左側メニュー -->
+    <aside class="sidebar">
+
+      <div class="sidebar-header">
+        <img src="image/notebook.svg" alt="メモ帳">
+        <h1>ToDo</h1>
+      </div>
+
+      <!-- 予定表を開くボタン -->
+      <button
+        type="button"
+        class="schedule-open-button"
+        onclick="document.getElementById('schedule-dialog').showModal()"
+      >
+        <span>▦　1日の予定表</span>
+        <span style="float:right;color:#8daaff;">↗</span>
+      </button>
+
+      <p class="menu-label">TASK MENU</p>
+
+      <nav class="side-menu">
+
+        <button class="menu-item active" data-filter="all">
+          <span>すべての予定</span>
+          <span class="menu-count" id="count-all">0</span>
+        </button>
+
+        <button class="menu-item today-menu" id="today-toggle">
+          <span>今日のTODO</span>
+          <span class="menu-arrow" id="today-arrow">⌄</span>
+        </button>
+
+        <div class="subject-menu" id="subject-menu" hidden>
+          <button class="subject-item" data-subject="国語">国語</button>
+          <button class="subject-item" data-subject="数学">数学</button>
+          <button class="subject-item" data-subject="英語">英語</button>
+          <button class="subject-item" data-subject="理科">理科</button>
+          <button class="subject-item" data-subject="社会">社会</button>
+        </div>
+
+        <button class="menu-item" data-filter="upcoming">
+          <span>今後の予定</span>
+          <span class="menu-count" id="count-upcoming">0</span>
+        </button>
+
+        <button class="menu-item" data-filter="overdue">
+          <span>期限切れ</span>
+          <span class="menu-count" id="count-overdue">0</span>
+        </button>
+
+      </nav>
+
+      <div class="sidebar-footer">
+        <p>MY SCHEDULE</p>
+        <span>毎日の予定を整理しよう。</span>
+      </div>
+
+    </aside>
+
+    <!-- 全画面予定表 -->
+    <dialog id="schedule-dialog">
+
+      <div class="schedule-screen-header">
+        <div>
+          <p class="sub-heading">DAILY SCHEDULE</p>
+          <h2>1日の予定表</h2>
+        </div>
+
+        <button
+          type="button"
+          class="schedule-close-button"
+          onclick="document.getElementById('schedule-dialog').close()"
+          aria-label="予定表を閉じる"
+        >
+          ×
+        </button>
+      </div>
+
+      <section class="daily-schedule">
+
+        <div class="daily-heading">
+          <div>
+            <p class="menu-label">DAILY SCHEDULE</p>
+            <h2>時間別スケジュール</h2>
+          </div>
+          <span id="daily-date"></span>
+        </div>
+
+        <div id="daily-timeline" class="daily-timeline">
+        </div>
+
+      </section>
+
+    </dialog>
+
+    <!-- メイン画面 -->
+    <main class="main-content">
+
+      <header class="main-header">
+        <div>
+          <p class="sub-heading">PERSONAL SCHEDULE</p>
+          <h2 id="page-title">すべての予定</h2>
+          <p id="today-date" class="today-date"></p>
+        </div>
+      </header>
+
+      <!-- カレンダー -->
+      <section class="calendar-section">
+
+        <div class="calendar-heading">
+          <div>
+            <p class="sub-heading">SCHEDULE CALENDAR</p>
+            <h3>カレンダー</h3>
+          </div>
+
+          <div class="calendar-controls">
+            <button type="button" id="prev-month"
+              aria-label="前の月">‹</button>
+
+            <strong id="calendar-month"></strong>
+
+            <button type="button" id="next-month"
+              aria-label="次の月">›</button>
+          </div>
+        </div>
+
+        <div class="calendar-grid" id="calendar-grid">
+        </div>
+
+        <p class="calendar-note">
+          <span class="legend-dot"></span>
+          予定あり
+          <span class="legend-selected"></span>
+          選択中
+        </p>
+
+        <p class="calendar-hint">
+          日付をタップすると、その日の予定を作成できます。
+        </p>
+
+      </section>
+
+      <!-- 予定作成画面 -->
+      <section class="add-section" id="add-section" hidden>
+
+        <div class="add-heading">
+          <div>
+            <p class="sub-heading">CREATE SCHEDULE</p>
+            <h3 id="form-date-title">予定を作成</h3>
+          </div>
+
+          <button type="button" id="close-form"
+            class="close-button" aria-label="閉じる">
+            ×
+          </button>
+        </div>
+
+        <form id="todo-form">
+
+          <div class="input-group">
+            <label for="todo-input">やること</label>
+            <input
+              id="todo-input"
+              type="text"
+              maxlength="100"
+              placeholder="例：数学の課題をする"
+              required
+            >
+          </div>
+
+          <div class="input-group">
+            <label for="todo-subject">教科</label>
+            <select id="todo-subject">
+              <option value="未分類">未分類</option>
+              <option value="国語">国語</option>
+              <option value="数学">数学</option>
+              <option value="英語">英語</option>
+              <option value="理科">理科</option>
+              <option value="社会">社会</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="todo-time">予定時刻</label>
+            <select id="todo-time">
+              <option value="">時間指定なし</option>
+              <option value="6">6:00</option>
+              <option value="7">7:00</option>
+              <option value="8">8:00</option>
+              <option value="9">9:00</option>
+              <option value="10">10:00</option>
+              <option value="11">11:00</option>
+              <option value="12">12:00</option>
+              <option value="13">13:00</option>
+              <option value="14">14:00</option>
+              <option value="15">15:00</option>
+              <option value="16">16:00</option>
+              <option value="17">17:00</option>
+              <option value="18">18:00</option>
+              <option value="19">19:00</option>
+              <option value="20">20:00</option>
+              <option value="21">21:00</option>
+              <option value="22">22:00</option>
+              <option value="23">23:00</option>
+              <option value="24">24:00</option>
+            </select>
+          </div>
+
+          <button type="submit" class="add-button">
+            ＋ 予定を登録
+          </button>
+
+        </form>
+      </section>
+
+      <!-- ToDo一覧 -->
+      <section class="todo-section">
+
+        <div class="section-heading">
+          <div>
+            <p class="sub-heading">YOUR TASKS</p>
+            <h3 id="list-heading">予定一覧</h3>
+          </div>
+
+          <span id="task-total" class="task-total">0 件</span>
+        </div>
+
+        <ul id="todo-list" class="todo-list"></ul>
+
+        <p id="empty-message" class="empty-message">
+          予定はありません。
+        </p>
+
+      </section>
+
+      <footer>
+        データはこのブラウザに自動保存されます。
+      </footer>
+
+    </main>
+  </div>
+</body>
+</html>
